@@ -106,3 +106,14 @@ install(TARGETS mx-datetime
 install(TARGETS helper
 	RUNTIME DESTINATION ${HELPER_INSTALL_DIR}
 )
+
+option(BUILD_TESTS "Build unit tests" OFF)
+if(BUILD_TESTS)
+	enable_testing()
+	find_package(Qt6 REQUIRED COMPONENTS Test)
+	add_executable(test_chronypaths tests/test_chronypaths.cpp)
+	target_include_directories(test_chronypaths PRIVATE .)
+	target_link_libraries(test_chronypaths PRIVATE Qt6::Core Qt6::Test)
+	add_test(NAME test_chronypaths COMMAND test_chronypaths)
+	set_tests_properties(test_chronypaths PROPERTIES TIMEOUT 10)
+endif()

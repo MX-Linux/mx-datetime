@@ -516,8 +516,12 @@ void MXDateTime::hardwareAdjustClicked()
     const QString btext = pushHardwareAdjust->text();
     pushHardwareAdjust->setText(tr("Adjusting..."));
     QByteArray rtcout;
-    runHelper({u"adjust-rtc"_s}, &rtcout);
-    textHardwareClock->setPlainText(QString(rtcout.trimmed()));
+    QByteArray error;
+    if (runHelper({u"adjust-rtc"_s}, &rtcout, &error)) {
+        textHardwareClock->setPlainText(QString::fromUtf8(rtcout.trimmed()));
+    } else {
+        showSaveError(tr("Could not adjust the hardware clock."), error.isEmpty() ? rtcout : error);
+    }
     pushHardwareAdjust->setText(btext);
     setClockLock(false);
 }

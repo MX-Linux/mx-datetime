@@ -607,12 +607,12 @@ void MXDateTime::syncNowClicked()
     }
 
     setClockLock(false);
-    dateDelta = 0;
-    timeDelta = 0;
-    updater.setInterval(0);
 
     QMessageBox msgbox(this);
     if (rexit) {
+        dateDelta = 0;
+        timeDelta = 0;
+        updater.setInterval(0);
         msgbox.setIcon(QMessageBox::Information);
         msgbox.setText(tr("The system clock was updated successfully."));
     } else {

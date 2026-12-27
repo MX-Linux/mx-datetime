@@ -68,6 +68,7 @@ private:
     bool enabledNTP {};
     bool serviceChangePending = false;
     std::optional<bool> isHardwareUTC;
+    bool hardwareModePending = false;
     QByteArray inlineSources;
     bool updating = false;
 
@@ -88,7 +89,7 @@ private:
     bool saveDateTime();
     void transferTime(const QString &action, const QString &from, const QString &to);
     void readHardwareClock();
-    void saveHardwareClock();
+    bool saveHardwareClock();
     QTableWidgetItem *addServerRow(bool enabled, const QString &type, const QString &address, const QString &options);
     void moveServerRow(int movement);
     bool validateServerList();

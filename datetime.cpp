@@ -546,19 +546,30 @@ void MXDateTime::transferTime(const QString &action, const QString &from, const 
     }
 }
 
-void MXDateTime::saveHardwareClock()
+bool MXDateTime::saveHardwareClock()
 {
     const bool rtcUTC = radioHardwareUTC->isChecked();
-    if (isHardwareUTC.has_value() && rtcUTC != *isHardwareUTC) {
-        if (sysInit == SystemD) {
-            runHelper({rtcUTC ? u"systemd-rtc-utc"_s : u"systemd-rtc-local"_s});
-        } else {
-            if (sysInit == OpenRC && QFile::exists(u"/etc/conf.d/hwclock"_s)) {
-                setHwclockModeAsRoot(rtcUTC);
-            }
-            runHelper({rtcUTC ? u"rtc-utc"_s : u"rtc-local"_s});
-        }
+    if (!isHardwareUTC || (rtcUTC == *isHardwareUTC && !hardwareModePending)) {
+        return true;
     }
+
+    QByteArray error;
+    if (sysInit == OpenRC && QFile::exists(u"/etc/conf.d/hwclock"_s)) {
+        if (!setHwclockModeAsRoot(rtcUTC, &error)) {
+            return showSaveError(tr("Could not save the OpenRC hardware clock configuration."), error);
+        }
+        // If the RTC update fails, even reverting to the old mode needs a configuration write.
+        hardwareModePending = true;
+        error.clear();
+    }
+    const QString action = sysInit == SystemD ? (rtcUTC ? u"systemd-rtc-utc"_s : u"systemd-rtc-local"_s)
+                                               : (rtcUTC ? u"rtc-utc"_s : u"rtc-local"_s);
+    if (!runHelper({action}, nullptr, &error)) {
+        return showSaveError(tr("Could not change the hardware clock mode."), error);
+    }
+    isHardwareUTC = rtcUTC;
+    hardwareModePending = false;
+    return true;
 }
 
 // NETWORK TIME
@@ -994,8 +1005,9 @@ void MXDateTime::applyClicked()
         setClockLock(false);
         return;
     }
-    if (loadedTabs & 2) {
-        saveHardwareClock();
+    if ((loadedTabs & 2) && !saveHardwareClock()) {
+        setClockLock(false);
+        return;
     }
     if ((loadedTabs & 4) && !saveNetworkTime()) {
         setClockLock(false);

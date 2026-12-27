@@ -111,7 +111,8 @@ void displayAboutMsgBox(const QString &title, const QString &message, const QStr
         const QString appName = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
         const QString changelogPath = sharePath(QStringLiteral("doc/")) + appName + u"/changelog.gz"_s;
         proc.start(u"zcat"_s, {changelogPath}, QIODevice::ReadOnly);
-        if (proc.waitForStarted(3000) && proc.waitForFinished(3000)) {
+        if (proc.waitForStarted(3000) && proc.waitForFinished(3000)
+            && proc.exitStatus() == QProcess::NormalExit && proc.exitCode() == 0) {
             text->setText(QString::fromUtf8(proc.readAllStandardOutput()));
         } else {
             text->setText(QObject::tr("Could not load changelog."));
